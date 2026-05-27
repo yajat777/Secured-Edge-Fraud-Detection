@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fraud Detection Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:#121212;
+    color:white;
+    display:flex;
+}
+
+/* Sidebar */
+.sidebar {
+    width:220px;
+    background:#1f1f1f;
+    height:100vh;
+    padding:20px;
+}
+
+.sidebar h2 { text-align:center; }
+
+.sidebar a {
+    display:block;
+    padding:12px;
+    margin:10px 0;
+    color:white;
+    text-decoration:none;
+    border-radius:8px;
+}
+
+.sidebar a:hover { background:#333; }
+.active { background:#4caf50; }
+
+/* Main */
+.main {
+    flex:1;
+    padding:20px;
+}
+
+/* Topbar */
+.topbar {
+    display:flex;
+    justify-content:space-between;
+}
+
+/* Card */
+.card {
+    background:#1e1e1e;
+    padding:20px;
+    border-radius:10px;
+    margin-top:20px;
+}
+
+/* Inputs */
+input,select {
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    border:none;
+    border-radius:5px;
+}
+
+/* Button */
+button {
+    width:100%;
+    padding:10px;
+    background:#4caf50;
+    border:none;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover {
+    background:#45a049;
+}
+
+/* Chart */
+.chart-box {
+    height:300px;
+    margin-top:20px;
+}
+
+/* Popup */
+.popup {
+    position:fixed;
+    top:30%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:white;
+    color:black;
+    padding:20px;
+    border-radius:10px;
+    display:none;
+    font-weight:bold;
+}
+
+/* Badge */
+.badge {
+    padding:4px 10px;
+    border-radius:5px;
+    color:white;
+}
+</style>
+
+<script>
+window.onload = function(){
+    {% if result %}
+    let p = document.getElementById("popup");
+    p.style.display = "block";
+    setTimeout(()=>p.style.display="none",2500);
+    {% endif %}
+}
+</script>
+
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>💳 Fraud AI</h2>
+    <a href="{{ url_for('home') }}" class="active">Dashboard</a>
+    <a href="{{ url_for('blockchain_view') }}">Blockchain</a>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+<div class="topbar">
+    <h2>Dashboard</h2>
+    <p>Real-time Fraud Detection</p>
+</div>
+
+<!-- Form -->
+<div class="card">
+
+<h3>New Transaction</h3>
+
+<form method="POST">
+<input name="user_id" placeholder="Sender ID" required>
+<input name="receiver_id" placeholder="Receiver ID" required>
+<input name="amount" placeholder="Amount" required>
+
+<select name="type">
+<option>UPI</option>
+<option>Card</option>
+</select>
+
+<button type="submit">Analyze</button>
+</form>
+
+{% if result %}
+
+<h3>{{result}}</h3>
+
+<!-- Reason -->
+<p><b>Why:</b> {{reason}}</p>
+
+<!-- Risk -->
+<p>
+Risk:
+<span class="badge"
+style="background:
+{% if prob_percent > 70 %} red
+{% elif prob_percent > 40 %} orange
+{% else %} green
+{% endif %}
+;">
+{{prob_percent}}%
+</span>
+</p>
+
+<!-- Trust Bar -->
+<p>Sender Trust</p>
+<div style="background:#333; border-radius:5px;">
+<div style="
+width: {{sender_trust}}%;
+background:
+{% if sender_trust < 40 %} red
+{% elif sender_trust < 70 %} orange
+{% else %} green
+{% endif %};
+height:10px;
+border-radius:5px;">
+</div>
+</div>
+
+<p>Receiver Trust: {{receiver_trust}}</p>
+
+<!-- Chart -->
+<div class="chart-box">
+<canvas id="chart"></canvas>
+</div>
+
+<script>
+new Chart(document.getElementById("chart"), {
+    type:'bar',
+    data:{
+        labels:['Risk (%)','Sender','Receiver'],
+        datasets:[{
+            label:'Transaction',
+            data:[{{prob_percent}},{{sender_trust}},{{receiver_trust}}],
+            backgroundColor:['#ff4d4d','#2196f3','#ff9800']
+        }]
+    },
+    options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        scales:{
+            y:{
+                beginAtZero:true,
+                max:100,
+                ticks:{ color:"white" },
+                grid:{ color:"#333" }
+            },
+            x:{
+                ticks:{ color:"white" },
+                grid:{ color:"#333" }
+            }
+        }
+    }
+});
+</script>
+
+{% endif %}
+
+</div>
+
+</div>
+
+<!-- Popup -->
+<div id="popup" class="popup">
+    <h3>{{result}}</h3>
+    <p>Risk: {{prob_percent}}%</p>
+</div>
+
+</body>
+</html>
